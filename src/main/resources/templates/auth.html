@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход и регистрация</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #fafafa; color: #18181b; display: flex; justify-content: center;
+            align-items: center; min-height: 100vh; margin: 0;
+        }
+        .card {
+            background: #fff; border: 1px solid #e4e4e7; border-radius: 8px;
+            padding: 28px; width: 100%; max-width: 360px;
+        }
+        .tabs { display: flex; gap: 16px; border-bottom: 1px solid #e4e4e7; padding-bottom: 12px; margin-bottom: 20px; }
+        .tab { font-size: 14px; font-weight: 500; color: #71717a; cursor: pointer; background: none; border: none; padding: 0; }
+        .tab.active { color: #18181b; font-weight: 600; }
+        input {
+            width: 100%; padding: 9px 12px; margin-bottom: 12px; border: 1px solid #e4e4e7;
+            border-radius: 6px; box-sizing: border-box; font-size: 14px;
+        }
+        button.submit {
+            width: 100%; padding: 10px; background: #18181b; color: #fff; border: none;
+            border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer;
+        }
+        .hint { font-size: 12px; color: #71717a; margin-top: 16px; background: #f4f4f5; padding: 10px; border-radius: 6px; }
+        .hint a { color: #18181b; font-weight: 500; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="tabs">
+        <button type="button" class="tab active" id="tab-login" onclick="switchTab('login')">Вход</button>
+        <button type="button" class="tab" id="tab-reg" onclick="switchTab('reg')">Регистрация</button>
+    </div>
+
+    <!-- Форма входа -->
+    <form id="form-login" th:action="@{/login}" method="post">
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Пароль" required>
+        <button type="submit" class="submit">Войти</button>
+    </form>
+
+    <!-- Форма регистрации -->
+    <form id="form-reg" th:action="@{/register}" method="post" class="hidden">
+        <input type="text" name="name" placeholder="Имя и фамилия" required>
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Придумайте пароль" required>
+        <button type="submit" class="submit">Создать аккаунт</button>
+    </form>
+
+    <div class="hint">
+        Быстрый вход (демо-режим):<br>
+        · <a href="/?role=USER">Войти как Исполнитель (USER)</a><br>
+        · <a href="/?role=MANAGER">Войти как Менеджер (MANAGER)</a><br>
+        · <a href="/?role=ADMIN">Войти как Админ (ADMIN)</a>
+    </div>
+</div>
+
+<script>
+    function switchTab(mode) {
+        document.getElementById('form-login').classList.toggle('hidden', mode !== 'login');
+        document.getElementById('form-reg').classList.toggle('hidden', mode !== 'reg');
+        document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+        document.getElementById('tab-reg').classList.toggle('active', mode === 'reg');
+    }
+</script>
+
+</body>
+</html>
