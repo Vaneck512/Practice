@@ -88,6 +88,13 @@
         td input, td select { width: 100%; padding: 5px 8px; }
 
         .completed { opacity: 0.65; }
+
+        .task-card.mine { border-color: #93c5fd; background: #eff6ff; }
+        .mine-tag { font-size: 11px; font-weight: 600; background: #dbeafe; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+        .pass-wrap { position: relative; display: flex; align-items: center; }
+        .pass-wrap input { padding-right: 30px; width: 100%; }
+        .eye-btn { position: absolute; right: 6px; background: none; border: none; cursor: pointer; font-size: 13px; color: var(--muted); padding: 2px; opacity: 0.6; }
+
     </style>
 </head>
 <body>
@@ -99,10 +106,55 @@
         <span th:text="${currentUser}">Имя</span>
         <span class="role-tag" th:text="${role}">ROLE</span>
     </div>
-    <form th:action="@{/logout}" method="post" style="margin: 0;">
-        <button type="submit" class="logout-btn">Сменить аккаунт / Выйти</button>
+    <form th:action="@{/logout}" method="post" style="display: inline;">
+        <button type="submit" class="logout-link" style="border: none; background: none; padding: 0; cursor: pointer;">
+            Сменить аккаунт / Выйти
+        </button>
     </form>
+
 </header>
+
+
+<section class="section" th:if="${(role == 'MANAGER' or role == 'ADMIN') and !#lists.isEmpty(myActiveTasks)}">
+    <h2>Мои личные задачи (<span th:text="${#lists.size(myActiveTasks)}">0</span>)</h2>
+
+    <div class="task-card mine"
+         th:each="task : ${myActiveTasks}"
+         th:classappend="${task.overdue} ? 'overdue' : (${task.urgent} ? 'urgent' : '')">
+        <div class="task-main">
+            <div>
+                <h3 class="task-title">
+                    <span th:text="${task.title}">Название</span>
+                    <span class="mine-tag">Моё</span>
+                </h3>
+                <p class="task-desc" th:text="${task.description}">ТЗ</p>
+                <div class="meta">
+                    <span th:if="${task.deadline != null}" class="deadline-badge"
+                          th:classappend="${task.overdue} ? 'overdue' : (${task.urgent} ? 'urgent' : '')"
+                          th:text="'Дедлайн: ' + ${#temporals.format(task.deadline, 'dd.MM.yyyy')}">Дедлайн</span>
+                    <a th:href="@{/files/{id}(id=${task.id})}" target="_blank" class="file-link"
+                       th:if="${task.fileName != null}" th:text="'📎 ' + ${task.fileName}">📎 файл</a>
+                </div>
+            </div>
+
+            <div class="actions">
+                <form th:action="@{/tasks/status}" method="post">
+                    <input type="hidden" name="taskId" th:value="${task.id}">
+                    <select name="status" onchange="this.form.submit()">
+                        <option value="Новая" th:selected="${task.status.name == 'Новая'}">Новая</option>
+                        <option value="В работе" th:selected="${task.status.name == 'В работе'}">В работе</option>
+                        <option value="На проверке" th:selected="${task.status.name == 'На проверке'}">На проверке</option>
+                    </select>
+                </form>
+                <form th:action="@{/tasks/complete}" method="post">
+                    <input type="hidden" name="taskId" th:value="${task.id}">
+                    <button type="submit" class="complete">Завершить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
 
 <!-- ==================== БЛОК МЕНЕДЖЕРА И АДМИНА ==================== -->
 <div th:if="${role == 'MANAGER' or role == 'ADMIN'}">
@@ -172,11 +224,14 @@
 
     <div class="task-card"
          th:each="task : ${activeTasks}"
-         th:classappend="${task.overdue} ? 'overdue' : (${task.urgent} ? 'urgent' : '')">
+         th:classappend="${task.overdue} ? 'overdue' : (${task.urgent} ? 'urgent' : (${role != 'USER' and task.assignee != null and task.assignee.id == currentUserId} ? 'mine' : ''))">
 
-        <div class="task-main">
+    <div class="task-main">
             <div>
-                <h3 class="task-title" th:text="${task.title}">Название</h3>
+                <h3 class="task-title">
+                    <span th:text="${task.title}">Название</span>
+                    <span class="mine-tag" th:if="${role != 'USER' and task.assignee != null and task.assignee.id == currentUserId}">Моё</span>
+                </h3>
                 <p class="task-desc" th:text="${task.description}">ТЗ</p>
                 <div class="meta">
                     <span th:if="${role != 'USER'}">
@@ -316,7 +371,10 @@
         <form th:action="@{/admin/users/save}" method="post" class="form-grid">
             <input type="text" name="name" placeholder="Имя" required>
             <input type="email" name="email" placeholder="Email" required>
-            <input type="password" name="password" placeholder="Пароль" required>
+            <div class="pass-wrap">
+                <input type="password" id="new-user-pass" name="password" placeholder="Пароль" required>
+                <button type="button" class="eye-btn" onclick="togglePass('new-user-pass', this)">👁</button>
+            </div>
             <select name="role">
                 <option value="USER">USER (Исполнитель)</option>
                 <option value="MANAGER">MANAGER (Менеджер)</option>
@@ -354,7 +412,10 @@
                 </select>
             </td>
             <td>
-                <input type="password" name="password" placeholder="Без изменений" th:attr="form='user-form-' + ${u.id}">
+                <div class="pass-wrap">
+                    <input type="password" th:id="'pass-' + ${u.id}" name="password" placeholder="Без изменений" th:attr="form='user-form-' + ${u.id}">
+                    <button type="button" class="eye-btn" th:attr="onclick='togglePass(\'pass-' + ${u.id} + '\', this)'">👁</button>
+                </div>
             </td>
             <td style="white-space: nowrap;">
                 <form th:id="'user-form-' + ${u.id}" th:action="@{/admin/users/save}" method="post" style="display: inline;">
@@ -367,6 +428,17 @@
         </tbody>
     </table>
 </section>
-
 </body>
+<script>
+    function togglePass(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.style.opacity = '1';
+        } else {
+            input.type = 'password';
+            btn.style.opacity = '0.6';
+        }
+    }
+</script>
 </html>

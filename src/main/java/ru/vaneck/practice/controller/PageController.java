@@ -44,10 +44,7 @@ public class PageController {
         this.statusRepo = statusRepo;
         this.historyRepo = historyRepo;
         this.passwordEncoder = passwordEncoder;
-        try {
-            Files.createDirectories(uploadDir);
-        } catch (IOException ignored) {
-        }
+        try { Files.createDirectories(uploadDir); } catch (IOException ignored) {}
     }
 
     @GetMapping("/")
@@ -58,7 +55,7 @@ public class PageController {
             Principal principal,
             Model model) {
 
-        User currentUser = userRepo.findByEmail(principal.getName()).orElseThrow();
+        User currentUser = userRepo.findByEmailIgnoreCase(principal.getName()).orElseThrow();
         String activeRole = currentUser.getRole().getCode();
         Long currentUserId = currentUser.getId();
 
@@ -66,7 +63,16 @@ public class PageController {
         model.addAttribute("currentUserId", currentUserId);
         model.addAttribute("role", activeRole);
 
-        List<Task> activeTasks = taskRepo.findByStatus_CompletedFalse().stream()
+        List<Task> allActive = taskRepo.findByStatus_CompletedFalse();
+
+        // Личные активные задачи текущего пользователя (для отдельного блока у Менеджера и Админа)
+        List<Task> myActiveTasks = allActive.stream()
+                .filter(t -> t.getAssignee() != null && t.getAssignee().getId().equals(currentUserId))
+                .sorted(getTaskComparator(sort))
+                .toList();
+
+        // Основной список (для USER — только его задачи, для MANAGER/ADMIN — все с учётом фильтров)
+        List<Task> activeTasks = allActive.stream()
                 .filter(t -> !activeRole.equals("USER") || (t.getAssignee() != null && t.getAssignee().getId().equals(currentUserId)))
                 .filter(t -> filterUserId == null || (t.getAssignee() != null && t.getAssignee().getId().equals(filterUserId)))
                 .filter(t -> filterStatus == null || filterStatus.isEmpty() || t.getStatus().getName().equals(filterStatus))
@@ -77,6 +83,7 @@ public class PageController {
                 .filter(t -> !activeRole.equals("USER") || (t.getAssignee() != null && t.getAssignee().getId().equals(currentUserId)))
                 .toList();
 
+        model.addAttribute("myActiveTasks", myActiveTasks);
         model.addAttribute("activeTasks", activeTasks);
         model.addAttribute("completedTasks", completedTasks);
         model.addAttribute("users", userRepo.findAll());
@@ -97,21 +104,22 @@ public class PageController {
     }
 
     @GetMapping("/auth")
-    public String authPage() {
-        return "auth";
-    }
+    public String authPage() { return "auth"; }
 
     @PostMapping("/register")
     public String register(@RequestParam String name, @RequestParam String email, @RequestParam String password) {
-        if (userRepo.findByEmail(email).isPresent()) {
+        String cleanEmail = email.trim().toLowerCase();
+        if (userRepo.findByEmailIgnoreCase(cleanEmail).isPresent()) {
             return "redirect:/auth?exists";
         }
         Role userRole = roleRepo.findByCode("USER").orElseThrow();
-        User u = new User(email, passwordEncoder.encode(password), userRole);
-        u.setProfile(new UserProfile(u, name));
+        User u = new User(cleanEmail, passwordEncoder.encode(password), userRole);
+        u.setProfile(new UserProfile(u, name.trim()));
         userRepo.save(u);
         return "redirect:/auth?registered";
     }
+
+    // --- Задачи ---
 
     @PostMapping("/tasks/create")
     public String createTask(
@@ -123,7 +131,7 @@ public class PageController {
             Principal principal) throws IOException {
 
         User assignee = userRepo.findById(assigneeId).orElse(null);
-        User author = userRepo.findByEmail(principal.getName()).orElse(null);
+        User author = userRepo.findByEmailIgnoreCase(principal.getName()).orElse(null);
         TaskStatus initialStatus = statusRepo.findByName("Новая").orElseThrow();
 
         Task task = new Task(title, description, initialStatus, deadline, assignee, author);
@@ -175,7 +183,7 @@ public class PageController {
 
     @PostMapping("/tasks/status")
     public String changeStatus(@RequestParam Long taskId, @RequestParam String status, Principal principal) {
-        User currentUser = userRepo.findByEmail(principal.getName()).orElseThrow();
+        User currentUser = userRepo.findByEmailIgnoreCase(principal.getName()).orElseThrow();
 
         taskRepo.findById(taskId).ifPresent(task -> {
             boolean isOwner = task.getAssignee() != null && task.getAssignee().getId().equals(currentUser.getId());
@@ -207,35 +215,27 @@ public class PageController {
         return "redirect:/";
     }
 
+    // --- Файлы ---
+
     @GetMapping("/files/{taskId}")
     public ResponseEntity<Resource> downloadFile(@PathVariable Long taskId) throws IOException {
         Task task = taskRepo.findById(taskId).orElse(null);
-        if (task == null || task.getAttachments().isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
+        if (task == null || task.getAttachments().isEmpty()) return ResponseEntity.notFound().build();
 
-        TaskAttachment attachment = task.getAttachments().get(0);
-        Path filePath = uploadDir.resolve(attachment.getStoredName()).normalize();
+        TaskAttachment attachment = task.getAttachments().get(0);Path filePath = uploadDir.resolve(attachment.getStoredName()).normalize();
         Resource resource = new UrlResource(filePath.toUri());
-        if (!resource.exists()) {
-            return ResponseEntity.notFound().build();
-        }
-
+        if (!resource.exists()) return ResponseEntity.notFound().build();
         String contentType = Files.probeContentType(filePath);
-        if (contentType == null) {
-            contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
-        }
-
+        if (contentType == null) contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
         ContentDisposition disposition = ContentDisposition.inline()
                 .filename(attachment.getOriginalName(), StandardCharsets.UTF_8)
                 .build();
-
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(resource);
     }
-
+    // --- Админ-панель ---
     @PostMapping("/admin/users/save")
     public String saveUser(
             @RequestParam(required = false) Long id,
@@ -243,18 +243,16 @@ public class PageController {
             @RequestParam String email,
             @RequestParam String role,
             @RequestParam(required = false) String password) {
-
+        String cleanEmail = email.trim().toLowerCase();
         Role roleEntity = roleRepo.findByCode(role).orElseThrow();
         User user = (id != null) ? userRepo.findById(id).orElse(new User()) : new User();
-        user.setEmail(email);
+        user.setEmail(cleanEmail);
         user.setRole(roleEntity);
-
         if (user.getProfile() == null) {
-            user.setProfile(new UserProfile(user, name));
+            user.setProfile(new UserProfile(user, name.trim()));
         } else {
-            user.getProfile().setFullName(name);
+            user.getProfile().setFullName(name.trim());
         }
-
         if (password != null && !password.isBlank()) {
             user.setPassword(passwordEncoder.encode(password));
         } else if (user.getPassword() == null) {
@@ -263,44 +261,29 @@ public class PageController {
         userRepo.save(user);
         return "redirect:/";
     }
-
     @PostMapping("/admin/users/delete")
     public String deleteUser(@RequestParam Long id, Principal principal) {
-        User currentUser = userRepo.findByEmail(principal.getName()).orElse(null);
+        User currentUser = userRepo.findByEmailIgnoreCase(principal.getName()).orElse(null);
         if (currentUser != null && currentUser.getId().equals(id)) {
             return "redirect:/";
         }
-
         taskRepo.findAll().forEach(t -> {
             boolean changed = false;
-            if (t.getAssignee() != null && t.getAssignee().getId().equals(id)) {
-                t.setAssignee(null);
-                changed = true;
-            }
-            if (t.getAuthor() != null && t.getAuthor().getId().equals(id)) {
-                t.setAuthor(null);
-                changed = true;
-            }
-            if (changed) {
-                taskRepo.save(t);
-            }
+            if (t.getAssignee() != null && t.getAssignee().getId().equals(id)) { t.setAssignee(null); changed = true; }
+            if (t.getAuthor() != null && t.getAuthor().getId().equals(id)) { t.setAuthor(null); changed = true; }
+            if (changed) taskRepo.save(t);
         });
         userRepo.deleteById(id);
         return "redirect:/";
     }
-
     private String saveUploadedFile(MultipartFile file) throws IOException {
         String storedName = UUID.randomUUID() + "_" + file.getOriginalFilename();
         Files.copy(file.getInputStream(), uploadDir.resolve(storedName), StandardCopyOption.REPLACE_EXISTING);
         return storedName;
     }
-
     private void deleteFileFromDisk(String storedFileName) {
         if (storedFileName != null) {
-            try {
-                Files.deleteIfExists(uploadDir.resolve(storedFileName));
-            } catch (IOException ignored) {
-            }
+            try { Files.deleteIfExists(uploadDir.resolve(storedFileName)); } catch (IOException ignored) {}
         }
     }
 }
