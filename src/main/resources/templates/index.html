@@ -214,9 +214,9 @@
                     <input type="hidden" name="role" th:value="${role}">
                     <input type="hidden" name="userId" th:value="${currentUserId}">
                     <select name="status" onchange="this.form.submit()">
-                        <option value="Новая" th:selected="${task.status == 'Новая'}">Новая</option>
-                        <option value="В работе" th:selected="${task.status == 'В работе'}">В работе</option>
-                        <option value="На проверке" th:selected="${task.status == 'На проверке'}">На проверке</option>
+                        <option value="Новая" th:selected="${task.status.name == 'Новая'}">Новая</option>
+                        <option value="В работе" th:selected="${task.status.name == 'В работе'}">В работе</option>
+                        <option value="На проверке" th:selected="${task.status.name == 'На проверке'}">На проверке</option>
                     </select>
                 </form>
 
@@ -256,10 +256,10 @@
                 </select>
 
                 <select name="status">
-                    <option value="Новая" th:selected="${task.status == 'Новая'}">Новая</option>
-                    <option value="В работе" th:selected="${task.status == 'В работе'}">В работе</option>
-                    <option value="На проверке" th:selected="${task.status == 'На проверке'}">На проверке</option>
-                    <option value="Завершена" th:selected="${task.status == 'Завершена'}">Завершена</option>
+                    <option value="Новая" th:selected="${task.status.name == 'Новая'}">Новая</option>
+                    <option value="В работе" th:selected="${task.status.name == 'В работе'}">В работе</option>
+                    <option value="На проверке" th:selected="${task.status.name == 'На проверке'}">На проверке</option>
+                    <option value="Завершена" th:selected="${task.status.name == 'Завершена'}">Завершена</option>
                 </select>
 
                 <div>

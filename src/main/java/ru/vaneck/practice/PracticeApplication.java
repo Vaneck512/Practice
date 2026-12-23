@@ -5,10 +5,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.context.annotation.Bean;
-import ru.vaneck.practice.entity.Task;
-import ru.vaneck.practice.entity.User;
-import ru.vaneck.practice.repository.TaskRepository;
-import ru.vaneck.practice.repository.UserRepository;
+import ru.vaneck.practice.entity.*;
+import ru.vaneck.practice.repository.*;
 
 import java.time.LocalDate;
 
@@ -21,24 +19,39 @@ public class PracticeApplication {
 
 
     @Bean
-    public CommandLineRunner initData(UserRepository userRepo, TaskRepository taskRepo) {
+    public CommandLineRunner initData(
+            RoleRepository roleRepo,
+            UserRepository userRepo,
+            TaskStatusRepository statusRepo,
+            TaskRepository taskRepo,
+            TaskHistoryRepository historyRepo) {
         return args -> {
-            // Внутри CommandLineRunner initData:
-            if (userRepo.count() == 0) {
-                User admin = userRepo.save(new User("Алексей", "admin@test.ru", "123", "ADMIN"));
-                User manager = userRepo.save(new User("Мария", "manager@test.ru", "123", "MANAGER"));
-                User user = userRepo.save(new User("Дмитрий", "user@test.ru", "123", "USER"));
+            if (roleRepo.count() == 0) {
+                Role adminRole = roleRepo.save(new Role("ADMIN"));
+                Role managerRole = roleRepo.save(new Role("MANAGER"));
+                Role userRole = roleRepo.save(new Role("USER"));
 
-                // Просроченная задача (вчера) -> будет красной
-                taskRepo.save(new Task("Сверстать минималистичный UI", "Сделать адаптацию под роли.", "В работе", "ui_draft.fig", LocalDate.now().minusDays(1), user));
-                // Срочная задача (завтра) -> будет жёлтой
-                taskRepo.save(new Task("Настроить PostgreSQL", "Проверить создание таблиц JPA.", "Новая", "schema.pdf", LocalDate.now().plusDays(1), manager));
-                // Обычная задача (через неделю) -> нейтральный цвет
-                taskRepo.save(new Task("Добавить выгрузку отчётов", "Экспорт в Excel для менеджера.", "Новая", null, LocalDate.now().plusDays(7), user));
-                // Завершённая задача
-                taskRepo.save(new Task("Инициализация проекта", "Базовая настройка Gradle.", "Завершена", "init.txt", LocalDate.now().minusDays(3), user));
+                TaskStatus stNew = statusRepo.save(new TaskStatus("Новая", false));
+                TaskStatus stWork = statusRepo.save(new TaskStatus("В работе", false));
+                statusRepo.save(new TaskStatus("На проверке", false));
+                TaskStatus stDone = statusRepo.save(new TaskStatus("Завершена", true));
+
+                User admin = createUserWithProfile(userRepo, "Алексей", "admin@test.ru", "123", adminRole);
+                User manager = createUserWithProfile(userRepo, "Мария", "manager@test.ru", "123", managerRole);
+                User user = createUserWithProfile(userRepo, "Дмитрий", "user@test.ru", "123", userRole);
+
+                Task t1 = taskRepo.save(new Task("Сверстать минималистичный UI", "Сделать адаптацию под роли.", stWork, LocalDate.now().minusDays(1), user, manager));
+                historyRepo.save(new TaskHistory(t1, "Новая", "В работе"));
+
+                taskRepo.save(new Task("Настроить PostgreSQL на 7 таблиц", "Нормализовать БД до 3НФ.", stNew, LocalDate.now().plusDays(1), manager, admin));
+                taskRepo.save(new Task("Инициализация проекта", "Базовая настройка Gradle.", stDone, LocalDate.now().minusDays(3), user, admin));
             }
-
         };
+    }
+
+    private User createUserWithProfile(UserRepository repo, String name, String email, String pass, Role role) {
+        User u = new User(email, pass, role);
+        u.setProfile(new UserProfile(u, name));
+        return repo.save(u);
     }
 }
