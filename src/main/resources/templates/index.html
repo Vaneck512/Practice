@@ -24,8 +24,11 @@
             font-size: 11px; font-weight: 600; padding: 2px 8px;
             border-radius: 99px; background: #f4f4f5; border: 1px solid var(--border);
         }
-        .logout-link { font-size: 13px; color: var(--muted); text-decoration: none; }
-        .logout-link:hover { color: var(--text); }
+        .logout-btn {
+            font-size: 13px; color: var(--muted); background: none;
+            border: none; padding: 0; cursor: pointer; font-family: inherit;
+        }
+        .logout-btn:hover { color: var(--text); background: none; }
 
         h2 { font-size: 17px; font-weight: 600; margin: 0 0 14px 0; }
         .section { margin-bottom: 36px; }
@@ -96,7 +99,9 @@
         <span th:text="${currentUser}">Имя</span>
         <span class="role-tag" th:text="${role}">ROLE</span>
     </div>
-    <a href="/logout" class="logout-link">Сменить аккаунт / Выйти</a>
+    <form th:action="@{/logout}" method="post" style="margin: 0;">
+        <button type="submit" class="logout-btn">Сменить аккаунт / Выйти</button>
+    </form>
 </header>
 
 <!-- ==================== БЛОК МЕНЕДЖЕРА И АДМИНА ==================== -->
@@ -325,40 +330,40 @@
 
     <table>
         <thead>
-            <tr>
-                <th>Имя</th>
-                <th>Email</th>
-                <th>Роль</th>
-                <th>Новый пароль</th>
-                <th>Действия</th>
-            </tr>
+        <tr>
+            <th>Имя</th>
+            <th>Email</th>
+            <th>Роль</th>
+            <th>Новый пароль</th>
+            <th>Действия</th>
+        </tr>
         </thead>
         <tbody>
-            <tr th:each="u : ${users}">
-                <td>
-                    <input type="text" name="name" th:value="${u.name}" th:attr="form='user-form-' + ${u.id}" required>
-                </td>
-                <td>
-                    <input type="email" name="email" th:value="${u.email}" th:attr="form='user-form-' + ${u.id}" required>
-                </td>
-                <td>
-                    <select name="role" th:attr="form='user-form-' + ${u.id}">
-                        <option value="USER" th:selected="${u.role.code == 'USER'}">USER</option>
-                        <option value="MANAGER" th:selected="${u.role.code == 'MANAGER'}">MANAGER</option>
-                        <option value="ADMIN" th:selected="${u.role.code == 'ADMIN'}">ADMIN</option>
-                    </select>
-                </td>
-                <td>
-                    <input type="password" name="password" placeholder="Без изменений" th:attr="form='user-form-' + ${u.id}">
-                </td>
-                <td style="white-space: nowrap;">
-                    <form th:id="'user-form-' + ${u.id}" th:action="@{/admin/users/save}" method="post" style="display: inline;">
-                        <input type="hidden" name="id" th:value="${u.id}">
-                        <button type="submit">Сохранить</button>
-                        <button type="submit" th:formaction="@{/admin/users/delete}" class="danger">Удалить</button>
-                    </form>
-                </td>
-            </tr>
+        <tr th:each="u : ${users}">
+            <td>
+                <input type="text" name="name" th:value="${u.name}" th:attr="form='user-form-' + ${u.id}" required>
+            </td>
+            <td>
+                <input type="email" name="email" th:value="${u.email}" th:attr="form='user-form-' + ${u.id}" required>
+            </td>
+            <td>
+                <select name="role" th:attr="form='user-form-' + ${u.id}">
+                    <option value="USER" th:selected="${u.role.code == 'USER'}">USER</option>
+                    <option value="MANAGER" th:selected="${u.role.code == 'MANAGER'}">MANAGER</option>
+                    <option value="ADMIN" th:selected="${u.role.code == 'ADMIN'}">ADMIN</option>
+                </select>
+            </td>
+            <td>
+                <input type="password" name="password" placeholder="Без изменений" th:attr="form='user-form-' + ${u.id}">
+            </td>
+            <td style="white-space: nowrap;">
+                <form th:id="'user-form-' + ${u.id}" th:action="@{/admin/users/save}" method="post" style="display: inline;">
+                    <input type="hidden" name="id" th:value="${u.id}">
+                    <button type="submit">Сохранить</button>
+                    <button type="submit" th:formaction="@{/admin/users/delete}" class="danger">Удалить</button>
+                </form>
+            </td>
+        </tr>
         </tbody>
     </table>
 </section>
