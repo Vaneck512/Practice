@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://thymeleaf.org" lang="ru">
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
 <head>
     <meta charset="UTF-8">
     <title>Workspace</title>
@@ -30,7 +30,6 @@
         h2 { font-size: 17px; font-weight: 600; margin: 0 0 14px 0; }
         .section { margin-bottom: 36px; }
 
-        /* Панель инструментов */
         .toolbar {
             display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
             align-items: center; background: var(--card); border: 1px solid var(--border);
@@ -38,7 +37,6 @@
         }
         .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-        /* Карточки задач и подсветка дедлайнов */
         .task-card {
             background: var(--card); border: 1px solid var(--border); border-radius: 8px;
             padding: 16px; margin-bottom: 10px;
@@ -53,12 +51,10 @@
         .file-link { color: #2563eb; text-decoration: none; }
         .actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
 
-        /* Бейджи дедлайнов */
         .deadline-badge { padding: 2px 7px; border-radius: 4px; font-weight: 500; background: #f4f4f5; color: var(--text); }
         .deadline-badge.urgent { background: #fef08a; color: #854d0e; }
         .deadline-badge.overdue { background: #fecaca; color: #991b1b; }
 
-        /* Формы и кнопки */
         input, select, textarea, button {
             padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
             background: var(--card); font-size: 13px; font-family: inherit; color: var(--text);
@@ -72,7 +68,6 @@
         button.danger { color: var(--danger); border-color: #fecaca; background: #fff; }
         button.danger:hover { background: #fef2f2; }
 
-        /* Выдвижные формы (создание и редактирование) */
         details.create-box {
             background: var(--card); border: 1px solid var(--border);
             border-radius: 8px; padding: 12px 16px; margin-bottom: 20px;
@@ -84,7 +79,6 @@
         .form-full { grid-column: 1 / -1; }
         textarea { width: 100%; min-height: 65px; resize: vertical; }
 
-        /* Таблица админа */
         table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
         th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
         th { background: #f4f4f5; color: var(--muted); font-weight: 500; }
@@ -102,19 +96,15 @@
         <span th:text="${currentUser}">Имя</span>
         <span class="role-tag" th:text="${role}">ROLE</span>
     </div>
-    <a href="/auth" class="logout-link">Сменить аккаунт / Выйти</a>
+    <a href="/logout" class="logout-link">Сменить аккаунт / Выйти</a>
 </header>
 
 <!-- ==================== БЛОК МЕНЕДЖЕРА И АДМИНА ==================== -->
 <div th:if="${role == 'MANAGER' or role == 'ADMIN'}">
 
-    <!-- Создание новой задачи -->
     <details class="create-box">
         <summary>+ Новая задача</summary>
         <form th:action="@{/tasks/create}" method="post" enctype="multipart/form-data" class="form-grid">
-            <input type="hidden" name="role" th:value="${role}">
-            <input type="hidden" name="userId" th:value="${currentUserId}">
-
             <input type="text" name="title" placeholder="Название задачи" required>
 
             <select name="assigneeId" required>
@@ -138,10 +128,7 @@
         </form>
     </details>
 
-    <!-- Фильтры и сортировка -->
     <form th:action="@{/}" method="get" class="toolbar">
-        <input type="hidden" name="role" th:value="${role}">
-        <input type="hidden" name="userId" th:value="${currentUserId}">
         <div class="filters">
             <span style="font-size: 13px; color: var(--muted);">Фильтр:</span>
             <select name="filterUserId" onchange="this.form.submit()">
@@ -166,7 +153,7 @@
                 <option value="status" th:selected="${selectedSort == 'status'}">По статусу</option>
             </select>
         </div>
-        <a th:href="@{/(role=${role}, userId=${currentUserId})}" style="font-size: 12px; color: var(--muted); text-decoration: none;">Сбросить</a>
+        <a href="/" style="font-size: 12px; color: var(--muted); text-decoration: none;">Сбросить</a>
     </form>
 </div>
 
@@ -191,12 +178,11 @@
                         Исполнитель: <strong th:text="${task.assignee != null ? task.assignee.name : 'Не назначен'}">Имя</strong>
                     </span>
 
-                    <!-- Дедлайн с цветовой индикацией -->
                     <span th:if="${task.deadline != null}"
                           class="deadline-badge"
                           th:classappend="${task.overdue} ? 'overdue' : (${task.urgent} ? 'urgent' : '')"
                           th:text="'Дедлайн: ' + ${#temporals.format(task.deadline, 'dd.MM.yyyy')}">
-                        Дедлайня
+                        Дедлайн
                     </span>
 
                     <a th:href="@{/files/{id}(id=${task.id})}"
@@ -208,11 +194,8 @@
             </div>
 
             <div class="actions">
-                <!-- Мгновенная смена статуса при выборе -->
                 <form th:action="@{/tasks/status}" method="post">
                     <input type="hidden" name="taskId" th:value="${task.id}">
-                    <input type="hidden" name="role" th:value="${role}">
-                    <input type="hidden" name="userId" th:value="${currentUserId}">
                     <select name="status" onchange="this.form.submit()">
                         <option value="Новая" th:selected="${task.status.name == 'Новая'}">Новая</option>
                         <option value="В работе" th:selected="${task.status.name == 'В работе'}">В работе</option>
@@ -220,31 +203,22 @@
                     </select>
                 </form>
 
-                <!-- Кнопка Завершить (доступна даже для просроченных задач) -->
                 <form th:action="@{/tasks/complete}" method="post">
                     <input type="hidden" name="taskId" th:value="${task.id}">
-                    <input type="hidden" name="role" th:value="${role}">
-                    <input type="hidden" name="userId" th:value="${currentUserId}">
                     <button type="submit" class="complete">Завершить</button>
                 </form>
 
-                <!-- Кнопка Удалить (только для Менеджера и Админа) -->
                 <form th:if="${role == 'MANAGER' or role == 'ADMIN'}" th:action="@{/tasks/delete}" method="post">
                     <input type="hidden" name="taskId" th:value="${task.id}">
-                    <input type="hidden" name="role" th:value="${role}">
-                    <input type="hidden" name="userId" th:value="${currentUserId}">
                     <button type="submit" class="danger" title="Удалить задачу">✕</button>
                 </form>
             </div>
         </div>
 
-        <!-- Полное редактирование задачи для Менеджера и Админа -->
         <details class="edit-box" th:if="${role == 'MANAGER' or role == 'ADMIN'}">
             <summary>Редактировать задачу</summary>
             <form th:action="@{/tasks/update}" method="post" enctype="multipart/form-data" class="form-grid">
                 <input type="hidden" name="taskId" th:value="${task.id}">
-                <input type="hidden" name="role" th:value="${role}">
-                <input type="hidden" name="userId" th:value="${currentUserId}">
 
                 <input type="text" name="title" th:value="${task.title}" placeholder="Название" required>
 
@@ -315,16 +289,12 @@
             <div class="actions">
                 <form th:action="@{/tasks/status}" method="post">
                     <input type="hidden" name="taskId" th:value="${task.id}">
-                    <input type="hidden" name="role" th:value="${role}">
-                    <input type="hidden" name="userId" th:value="${currentUserId}">
                     <input type="hidden" name="status" value="В работе">
                     <button type="submit">Вернуть</button>
                 </form>
 
                 <form th:if="${role == 'MANAGER' or role == 'ADMIN'}" th:action="@{/tasks/delete}" method="post">
                     <input type="hidden" name="taskId" th:value="${task.id}">
-                    <input type="hidden" name="role" th:value="${role}">
-                    <input type="hidden" name="userId" th:value="${currentUserId}">
                     <button type="submit" class="danger" title="Удалить задачу">✕</button>
                 </form>
             </div>
@@ -339,7 +309,6 @@
     <details class="create-box" style="margin-bottom: 16px;">
         <summary>+ Добавить пользователя</summary>
         <form th:action="@{/admin/users/save}" method="post" class="form-grid">
-            <input type="hidden" name="currentUserId" th:value="${currentUserId}">
             <input type="text" name="name" placeholder="Имя" required>
             <input type="email" name="email" placeholder="Email" required>
             <input type="password" name="password" placeholder="Пароль" required>
@@ -356,41 +325,40 @@
 
     <table>
         <thead>
-        <tr>
-            <th>Имя</th>
-            <th>Email</th>
-            <th>Роль</th>
-            <th>Новый пароль</th>
-            <th>Действия</th>
-        </tr>
+            <tr>
+                <th>Имя</th>
+                <th>Email</th>
+                <th>Роль</th>
+                <th>Новый пароль</th>
+                <th>Действия</th>
+            </tr>
         </thead>
         <tbody>
-        <tr th:each="u : ${users}">
-            <td>
-                <input type="text" name="name" th:value="${u.name}" th:attr="form='user-form-' + ${u.id}" required>
-            </td>
-            <td>
-                <input type="email" name="email" th:value="${u.email}" th:attr="form='user-form-' + ${u.id}" required>
-            </td>
-            <td>
-                <select name="role" th:attr="form='user-form-' + ${u.id}">
-                    <option value="USER" th:selected="${u.role == 'USER'}">USER</option>
-                    <option value="MANAGER" th:selected="${u.role == 'MANAGER'}">MANAGER</option>
-                    <option value="ADMIN" th:selected="${u.role == 'ADMIN'}">ADMIN</option>
-                </select>
-            </td>
-            <td>
-                <input type="password" name="password" placeholder="Без изменений" th:attr="form='user-form-' + ${u.id}">
-            </td>
-            <td style="white-space: nowrap;">
-                <form th:id="'user-form-' + ${u.id}" th:action="@{/admin/users/save}" method="post" style="display: inline;">
-                    <input type="hidden" name="id" th:value="${u.id}">
-                    <input type="hidden" name="currentUserId" th:value="${currentUserId}">
-                    <button type="submit">Сохранить</button>
-                    <button type="submit" th:formaction="@{/admin/users/delete}" class="danger">Удалить</button>
-                </form>
-            </td>
-        </tr>
+            <tr th:each="u : ${users}">
+                <td>
+                    <input type="text" name="name" th:value="${u.name}" th:attr="form='user-form-' + ${u.id}" required>
+                </td>
+                <td>
+                    <input type="email" name="email" th:value="${u.email}" th:attr="form='user-form-' + ${u.id}" required>
+                </td>
+                <td>
+                    <select name="role" th:attr="form='user-form-' + ${u.id}">
+                        <option value="USER" th:selected="${u.role.code == 'USER'}">USER</option>
+                        <option value="MANAGER" th:selected="${u.role.code == 'MANAGER'}">MANAGER</option>
+                        <option value="ADMIN" th:selected="${u.role.code == 'ADMIN'}">ADMIN</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="password" name="password" placeholder="Без изменений" th:attr="form='user-form-' + ${u.id}">
+                </td>
+                <td style="white-space: nowrap;">
+                    <form th:id="'user-form-' + ${u.id}" th:action="@{/admin/users/save}" method="post" style="display: inline;">
+                        <input type="hidden" name="id" th:value="${u.id}">
+                        <button type="submit">Сохранить</button>
+                        <button type="submit" th:formaction="@{/admin/users/delete}" class="danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
         </tbody>
     </table>
 </section>
