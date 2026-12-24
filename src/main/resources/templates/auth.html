@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<html xmlns:th="http://thymeleaf.org" lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Вход и регистрация</title>
+    <title>Вход и регистрация — TaskFlow</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -11,21 +11,38 @@
         }
         .card {
             background: #fff; border: 1px solid #e4e4e7; border-radius: 8px;
-            padding: 28px; width: 100%; max-width: 360px;
+            padding: 28px; width: 100%; max-width: 360px; box-sizing: border-box;
         }
         .tabs { display: flex; gap: 16px; border-bottom: 1px solid #e4e4e7; padding-bottom: 12px; margin-bottom: 20px; }
         .tab { font-size: 14px; font-weight: 500; color: #71717a; cursor: pointer; background: none; border: none; padding: 0; }
         .tab.active { color: #18181b; font-weight: 600; }
+
         input {
             width: 100%; padding: 9px 12px; margin-bottom: 12px; border: 1px solid #e4e4e7;
-            border-radius: 6px; box-sizing: border-box; font-size: 14px;
+            border-radius: 6px; box-sizing: border-box; font-size: 14px; font-family: inherit;
         }
+        .pass-wrap { position: relative; margin-bottom: 12px; }
+        .pass-wrap input { margin-bottom: 0; padding-right: 38px; }
+        .eye-btn {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; cursor: pointer; font-size: 15px;
+            color: #71717a; padding: 4px; line-height: 1;
+        }
+        .eye-btn:hover { color: #18181b; }
+
         button.submit {
             width: 100%; padding: 10px; background: #18181b; color: #fff; border: none;
             border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer;
         }
-        .hint { font-size: 12px; color: #71717a; margin-top: 16px; background: #f4f4f5; padding: 10px; border-radius: 6px; }
-        .hint a { color: #18181b; font-weight: 500; }
+        button.submit:hover { opacity: 0.9; }
+
+        .alert {
+            font-size: 13px; padding: 10px 12px; border-radius: 6px; margin-bottom: 16px;
+        }
+        .alert.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert.success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .alert.info { background: #f4f4f5; color: #3f3f46; border: 1px solid #e4e4e7; }
+
         .hidden { display: none; }
     </style>
 </head>
@@ -37,10 +54,19 @@
         <button type="button" class="tab" id="tab-reg" onclick="switchTab('reg')">Регистрация</button>
     </div>
 
+    <!-- Уведомления от Spring Security -->
+    <div th:if="${param.error}" class="alert error">Неверный email или пароль.</div>
+    <div th:if="${param.logout}" class="alert info">Вы вышли из аккаунта.</div>
+    <div th:if="${param.registered}" class="alert success">Аккаунт создан! Теперь войдите.</div>
+    <div th:if="${param.exists}" class="alert error">Пользователь с таким email уже существует.</div>
+
     <!-- Форма входа -->
     <form id="form-login" th:action="@{/login}" method="post">
         <input type="email" name="email" placeholder="Email" required>
-        <input type="password" name="password" placeholder="Пароль" required>
+        <div class="pass-wrap">
+            <input type="password" id="login-pass" name="password" placeholder="Пароль" required>
+            <button type="button" class="eye-btn" onclick="togglePass('login-pass', this)" title="Показать пароль">👁</button>
+        </div>
         <button type="submit" class="submit">Войти</button>
     </form>
 
@@ -48,16 +74,12 @@
     <form id="form-reg" th:action="@{/register}" method="post" class="hidden">
         <input type="text" name="name" placeholder="Имя и фамилия" required>
         <input type="email" name="email" placeholder="Email" required>
-        <input type="password" name="password" placeholder="Придумайте пароль" required>
+        <div class="pass-wrap">
+            <input type="password" id="reg-pass" name="password" placeholder="Придумайте пароль" required>
+            <button type="button" class="eye-btn" onclick="togglePass('reg-pass', this)" title="Показать пароль">👁</button>
+        </div>
         <button type="submit" class="submit">Создать аккаунт</button>
     </form>
-
-    <div class="hint">
-        Быстрый вход (демо-режим):<br>
-        · <a href="/?role=USER">Войти как Исполнитель (USER)</a><br>
-        · <a href="/?role=MANAGER">Войти как Менеджер (MANAGER)</a><br>
-        · <a href="/?role=ADMIN">Войти как Админ (ADMIN)</a>
-    </div>
 </div>
 
 <script>
@@ -66,6 +88,22 @@
         document.getElementById('form-reg').classList.toggle('hidden', mode !== 'reg');
         document.getElementById('tab-login').classList.toggle('active', mode === 'login');
         document.getElementById('tab-reg').classList.toggle('active', mode === 'reg');
+    }
+
+    function togglePass(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.style.opacity = '1';
+        } else {
+            input.type = 'password';
+            btn.style.opacity = '0.5';
+        }
+    }
+
+    // Если вернулись с ошибкой регистрации — сразу открываем вкладку регистрации
+    if (window.location.search.includes('exists')) {
+        switchTab('reg');
     }
 </script>
 
